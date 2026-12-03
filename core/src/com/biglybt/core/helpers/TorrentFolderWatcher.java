@@ -525,7 +525,7 @@ public class TorrentFolderWatcher {
 									
 								}else{
 
-									boolean[] to_skip = TorrentUtils.getSkipFiles( new_torrent );
+									int[] priority_offsets = TorrentUtils.getFilePriorityOffsets( new_torrent );
 
 									final DownloadManagerInitialisationAdapter dmia = new DownloadManagerInitialisationAdapter() {
 	
@@ -542,29 +542,40 @@ public class TorrentFolderWatcher {
 											DownloadManager 		dm,
 											boolean 				for_seeding )
 										{
-											DiskManagerFileInfoSet file_info_set = dm.getDiskManagerFileInfoSet();
-
-											DiskManagerFileInfo[] fileInfos = file_info_set.getFiles();
-
 											DownloadManagerState dms = dm.getDownloadState();
+																						
+											if ( priority_offsets != null ){
 											
-											boolean reorder_mode = COConfigurationManager.getBooleanParameter("Enable reorder storage mode");
-											int reorder_mode_min_mb = COConfigurationManager.getIntParameter("Reorder storage mode min MB");
-											
-											if ( to_skip != null ){
-												
-												boolean[] toCompact = new boolean[fileInfos.length];
-												boolean[] toReorderCompact = new boolean[fileInfos.length];
+												boolean reorder_mode = COConfigurationManager.getBooleanParameter("Enable reorder storage mode");
+												int reorder_mode_min_mb = COConfigurationManager.getIntParameter("Reorder storage mode min MB");
 
-												int comp_num = 0;
-												int reorder_comp_num = 0;
+												DiskManagerFileInfoSet file_info_set = dm.getDiskManagerFileInfoSet();
+
+												DiskManagerFileInfo[] fileInfos = file_info_set.getFiles();
+
+
+												int numFiles = fileInfos.length;
 												
+												int skip_num			= 0;
+												int comp_num			= 0;
+												int reorder_comp_num	= 0;
+												
+												boolean[]	toSkip				= new boolean[numFiles];
+												boolean[]	toCompact			= new boolean[numFiles];
+												boolean[]	toReorderCompact	= new boolean[numFiles];
+
 												try{
 													dms.suppressStateSave(true);
 	
-													for (int i = 0; i < fileInfos.length; i++) {
+													for (int i = 0; i < numFiles; i++) {
 													
-														if ( to_skip[i] ){
+														int priority_offset = priority_offsets[i];
+														
+														if ( priority_offset == Integer.MIN_VALUE ){
+															
+															toSkip[i] = true;
+															
+															skip_num++;
 															
 															DiskManagerFileInfo fileInfo = fileInfos[i];
 
@@ -593,16 +604,19 @@ public class TorrentFolderWatcher {
 														}
 													}
 													
-													file_info_set.setSkipped( to_skip, true );
+													if ( skip_num > 0 ){
 													
-													if (comp_num > 0) {
-
-														file_info_set.setStorageTypes(toCompact, DiskManagerFileInfo.ST_COMPACT);
-													}
-
-													if (reorder_comp_num > 0) {
-
-														file_info_set.setStorageTypes(toReorderCompact,	DiskManagerFileInfo.ST_REORDER_COMPACT);
+														file_info_set.setSkipped( toSkip, true );
+													
+														if (comp_num > 0) {
+	
+															file_info_set.setStorageTypes(toCompact, DiskManagerFileInfo.ST_COMPACT);
+														}
+	
+														if (reorder_comp_num > 0) {
+	
+															file_info_set.setStorageTypes(toReorderCompact,	DiskManagerFileInfo.ST_REORDER_COMPACT);
+														}
 													}
 													
 												}finally{
@@ -671,7 +685,7 @@ public class TorrentFolderWatcher {
 														
 														for ( int j=0;j<files.length;j++){
 															
-															if ( to_skip != null && to_skip[j] ){
+															if ( priority_offsets != null && priority_offsets[j] == Integer.MIN_VALUE ){
 																
 																continue;
 															}

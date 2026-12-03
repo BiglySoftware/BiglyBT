@@ -1241,6 +1241,10 @@ DiskManagerImpl
 
                 fileInfo.setExtension(ext.substring(separator));
                 
+                	// generally speaking the priority has already been set earlier in the flow
+                	// however, leaving this here for the moment in case there are alternative flows not covered
+                	// not extending to include other prioritisations though...
+                
                 if (!priority_file_exts.isEmpty()){
                 	
                     String e = fileInfo.getExtension();
@@ -1251,8 +1255,11 @@ DiskManagerImpl
                     }
                     
                     if ( priority_file_exts.contains( e )){
-                            
-                    	fileInfo.setPriority(1);
+                           
+                    	if ( fileInfo.getPriority() == 0 ){
+                    	
+                    		fileInfo.setPriority(1);
+                    	}
                     }
                 }
 

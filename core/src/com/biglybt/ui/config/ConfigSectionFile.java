@@ -436,19 +436,6 @@ public class ConfigSectionFile
 
 		List<Parameter> listExt = new ArrayList<>();
 
-		StringParameterImpl priorityExtensions = new StringParameterImpl(
-				SCFG_PRIORITY_EXTENSIONS, "ConfigView.label.priorityExtensions");
-		add(priorityExtensions, Parameter.MODE_INTERMEDIATE);
-
-		BooleanParameterImpl priorityExtensionsIgnoreCase = new BooleanParameterImpl(
-				BCFG_PRIORITY_EXTENSIONS_IGNORE_CASE, "ConfigView.label.ignoreCase");
-		add(priorityExtensionsIgnoreCase, Parameter.MODE_INTERMEDIATE);
-
-		ParameterGroupImpl pgPriorityExt = new ParameterGroupImpl(null,	priorityExtensions, priorityExtensionsIgnoreCase);
-		pgPriorityExt.setReferenceID(REFID_TORRENT_ADD_AUTO_PRIORITY);
-		add("pgPriorityExt", pgPriorityExt, listExt);
-		pgPriorityExt.setNumberOfColumns(2);
-
 		add(new StringParameterImpl(SCFG_FILE_AUTO_SEQUENTIAL_EXTS,
 				"ConfigView.label.sequential.exts"), Parameter.MODE_INTERMEDIATE,
 				listExt);
@@ -576,23 +563,43 @@ public class ConfigSectionFile
 		ParameterGroupImpl pgFileExt = new ParameterGroupImpl(
 				"ConfigView.group.FileExtensions", listExt);
 		add("pgFileExt", pgFileExt, Parameter.MODE_INTERMEDIATE);
-
-		// download history
-
-		List<Parameter> listDownloadHistory = new ArrayList<>();
+		
+		// priority group
+		
+		
+		List<Parameter> listPriority = new ArrayList<>();
 
 		
-		BooleanParameter dlh_enable = add(new BooleanParameterImpl(BCFG_DOWNLOAD_HISTORY_ENABLED,
-				"ConfigView.label.record.dl.history"), listDownloadHistory );
+		StringParameterImpl priorityExtensions = new StringParameterImpl(
+				SCFG_PRIORITY_EXTENSIONS, "ConfigView.file.priority.autoext");
+		add(priorityExtensions, Parameter.MODE_INTERMEDIATE);
 
-		BooleanParameter dlh_no_dup = add(new BooleanParameterImpl(BCFG_DOWNLOAD_HISTORY_DONT_ADD_DUP,
-				"ConfigView.label.dl.history.no.dup"), listDownloadHistory );
-		
-		dlh_enable.addEnabledOnSelection(dlh_no_dup);
+		BooleanParameterImpl priorityExtensionsIgnoreCase = new BooleanParameterImpl(
+				BCFG_PRIORITY_EXTENSIONS_IGNORE_CASE, "ConfigView.label.ignoreCase");
+		add(priorityExtensionsIgnoreCase, Parameter.MODE_INTERMEDIATE);
 
-		ParameterGroupImpl pgDownloadHistory = new ParameterGroupImpl( "downloadhistoryview.view.heading", listDownloadHistory );
+		ParameterGroupImpl pgPriorityExt = new ParameterGroupImpl(null,	priorityExtensions, priorityExtensionsIgnoreCase);
+		pgPriorityExt.setReferenceID(REFID_TORRENT_ADD_AUTO_PRIORITY);
+		add("pgPriorityExt", pgPriorityExt, listPriority);
+		pgPriorityExt.setNumberOfColumns(2);
 		
-		add("pgDownloadHistory", pgDownloadHistory );
+		String[] priorityValues = {	"0", "1" };
+		
+		String[] priorityLabels = {
+			"",
+			MessageText.getString("ConfigView.files.priority.by.torrentorder"),
+		};
+		
+		StringListParameterImpl paramPriorityOptions = new StringListParameterImpl(
+				SCFG_PRIORITY_AUTO_ORDER_TYPE,
+				"ConfigView.files.priority.by", 
+				priorityValues,	priorityLabels);
+		
+		add( paramPriorityOptions, listPriority);
+		
+		ParameterGroupImpl pgPriority = new ParameterGroupImpl(	"TableColumn.header.priority", listPriority);
+
+		add("pgPriority", pgPriority, Parameter.MODE_INTERMEDIATE);
 		
 		// ignore group
 
@@ -649,6 +656,25 @@ public class ConfigSectionFile
 		add("pgIgnoredFiles", pgIgnoredFiles);
 		pgIgnoredFiles.setReferenceID(REFID_TORRENT_ADD_AUTO_SKIP);
 
+			// download history
+
+		List<Parameter> listDownloadHistory = new ArrayList<>();
+
+		
+		BooleanParameter dlh_enable = add(new BooleanParameterImpl(BCFG_DOWNLOAD_HISTORY_ENABLED,
+				"ConfigView.label.record.dl.history"), listDownloadHistory );
+
+		BooleanParameter dlh_no_dup = add(new BooleanParameterImpl(BCFG_DOWNLOAD_HISTORY_DONT_ADD_DUP,
+				"ConfigView.label.dl.history.no.dup"), listDownloadHistory );
+		
+		dlh_enable.addEnabledOnSelection(dlh_no_dup);
+
+		ParameterGroupImpl pgDownloadHistory = new ParameterGroupImpl( "downloadhistoryview.view.heading", listDownloadHistory );
+		
+		add("pgDownloadHistory", pgDownloadHistory );
+
+		
+		
 		// file name character mappings
 
 		StringParameterImpl paramCharConversions = new StringParameterImpl(

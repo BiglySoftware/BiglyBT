@@ -166,6 +166,8 @@ public final class ConfigKeys {
 		public static final String BCFG_DISABLE_SAVE_INTERIM_DOWNLOAD_STATE = "Disable Interim Download State Save";
 		public static final String SCFG_PRIORITY_EXTENSIONS = "priorityExtensions";
 		public static final String BCFG_PRIORITY_EXTENSIONS_IGNORE_CASE = "priorityExtensionsIgnoreCase";
+		public static final String SCFG_PRIORITY_AUTO_ORDER_TYPE = "File Auto Priority Order Type";
+
 		public static final String SCFG_QUICK_VIEW_EXTS = "quick.view.exts";
 		public static final String ICFG_QUICK_VIEW_MAXKB = "quick.view.maxkb";
 		public static final String BCFG_RENAME_INCOMPLETE_FILES = "Rename Incomplete Files";

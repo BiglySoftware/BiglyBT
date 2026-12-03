@@ -241,8 +241,11 @@ public class ConfigurationDefaults {
     def.put("Stop Peers Ratio", ZERO);
     def.put("Disconnect Seed", TRUE);
     def.put("Seeding Piece Check Recheck Enable", TRUE );
-    def.put("priorityExtensions", "");
-    def.put("priorityExtensionsIgnoreCase", FALSE);
+    
+    def.put(ConfigKeys.File.SCFG_PRIORITY_EXTENSIONS, "");
+    def.put(ConfigKeys.File.BCFG_PRIORITY_EXTENSIONS_IGNORE_CASE, FALSE);
+    def.put(ConfigKeys.File.SCFG_PRIORITY_AUTO_ORDER_TYPE, "");
+    
     def.put("file.auto.sequential.exts", "");
     def.put("quick.view.exts", ".nfo;.txt;.rar;.gif;.jpg;.png;.bmp" );
     def.put("quick.view.maxkb", new Long( 512 ));

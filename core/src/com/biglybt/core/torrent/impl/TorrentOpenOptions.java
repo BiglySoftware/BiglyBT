@@ -959,24 +959,22 @@ public class TorrentOpenOptions
 			return;
 		}
 		
-		boolean[]	skip = TorrentUtils.getSkipFiles( torrent );
-		
-        Set<String>	priority_file_exts = TorrentUtils.getFilePriorityExtensions();
-
-        boolean priority_file_exts_ignore_case = TorrentUtils.getFilePriorityExtensionsIgnoreCase();
-        
+		int[]	priority_offsets = TorrentUtils.getFilePriorityOffsets( torrent );
+		        
 		TOTorrentFile[] tfiles = torrent.getFiles();
 
-		if ( skip == null ){
+		if ( priority_offsets == null ){
 			
-			skip = new boolean[tfiles.length];
+			priority_offsets = new int[tfiles.length];
 		}
 
 		for ( int i=0;i<tfiles.length;i++){
 
 			TOTorrentFile	torrentFile = tfiles[i];
 			
-			boolean	wanted = !skip[i];
+			int po = priority_offsets[i];
+			
+			boolean	wanted = po != Integer.MIN_VALUE;
 
 			TorrentOpenFileOptions file = files[i];
 			
@@ -991,28 +989,11 @@ public class TorrentOpenOptions
 			
 			boolean	auto = false;
 			
-			if ( !priority_file_exts.isEmpty()){
-				
-                String      ext  = file.getOriginalFileName();
-
-                int separator = ext.lastIndexOf(".");
-
-                if ( separator != -1 ){
-
-                	ext = ext.substring( separator );
-                	
-                	if ( priority_file_exts_ignore_case ){
-                    	
-                		ext = ext.toLowerCase( Locale.US );
-                    }
-                	
-                	if ( priority_file_exts.contains( ext )){
+			if ( wanted && po != 0 ){
                 		
-                		file.setPriority( 1, true );
+                file.setPriority( po, true );
                 		
-                		auto = true;
-                	}
-                }
+                auto = true;
 			}
 			
 			if ( !auto ){

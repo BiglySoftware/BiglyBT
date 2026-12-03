@@ -36,6 +36,7 @@ import com.biglybt.core.CoreFactory;
 import com.biglybt.core.category.Category;
 import com.biglybt.core.category.CategoryManager;
 import com.biglybt.core.config.COConfigurationManager;
+import com.biglybt.core.config.ConfigKeys;
 import com.biglybt.core.config.ParameterListener;
 import com.biglybt.core.disk.DiskManagerFactory;
 import com.biglybt.core.download.DownloadManager;
@@ -3178,11 +3179,12 @@ TorrentUtils
 	/**
 	 * 
 	 * @param torrent
-	 * @return null if no files skipped otherwise entry for each file in torrent
+	 * @return null if no files with skip/priority needs otherwise entry for each file in torrent. 
+	 * Integer.MIN_VALUE -> skipped
 	 */
 	
-	public static boolean[]
-	getSkipFiles(
+	public static int[]
+	getFilePriorityOffsets(
 		TOTorrent	torrent )
 	{
 		if ( torrent == null ){
@@ -3192,110 +3194,100 @@ TorrentUtils
 		
 		TOTorrentFile[] tfiles = torrent.getFiles();
 	
+		int num_files = tfiles.length;
+		
 		Set<String>	skip_extensons 	= getSkipExtensionsSet();
 		Set<Object>	skip_files 		= getSkipFileSet();
 	
 		long	skip_min_size = COConfigurationManager.getLongParameter( "File.Torrent.AutoSkipMinSizeKB" )*1024L;
 	
-		boolean[]	result = new boolean[tfiles.length];
+	    Set<String>	priority_file_exts = TorrentUtils.getFilePriorityExtensions();
+
+	    boolean priority_file_exts_ignore_case = TorrentUtils.getFilePriorityExtensionsIgnoreCase();
+	        
+	    String priority_auto_str = COConfigurationManager.getStringParameter( ConfigKeys.File.SCFG_PRIORITY_AUTO_ORDER_TYPE, "" );
+	    
+	    int priority_auto;
+	    
+	    if ( priority_auto_str.isEmpty()){
+	    	
+	    	priority_auto = 0;
+	    	
+	    }else{
+	    	try{
+	    		priority_auto = Integer.parseInt(priority_auto_str);
+	    		
+	    	}catch( Throwable e ){
+	    		
+	    		priority_auto = 0;
+	    	}
+	    }
+	    
+		int[]	priority_offsets = new int[num_files];
 		
-		boolean has_skip = false;
+		boolean has_po = false;
 		
-		for (int i = 0; i < tfiles.length; i++){
+		for (int i = 0; i < num_files; i++){
 			
 			TOTorrentFile	torrentFile = tfiles[i];
 	
-			boolean	wanted = true;
-
 			if ( torrentFile.isPadFile()){
 				
+				continue;
+			}
+		
+				
+			boolean	wanted = true;
+
+			String 	orgFullName = torrentFile.getRelativePath(); // translated to locale
+			String	orgFileName = FileUtil.newFile(orgFullName).getName();
+			
+			if ( skip_min_size > 0 && torrentFile.getLength() < skip_min_size ){
+	
 				wanted = false;
-				
-			}else{
-				
-				String 	orgFullName = torrentFile.getRelativePath(); // translated to locale
-				String	orgFileName = FileUtil.newFile(orgFullName).getName();
-				
-				if ( skip_min_size > 0 && torrentFile.getLength() < skip_min_size ){
-		
-					wanted = false;
-		
-				}else if ( skip_extensons.size() > 0 ){
-		
-					int	pos = orgFileName.lastIndexOf( '.' );
-		
-					if ( pos != -1 ){
-		
-						String	ext = orgFileName.substring( pos+1 );
-		
-						wanted = !skip_extensons.contains( ext );
-					}
+	
+			}else if ( skip_extensons.size() > 0 ){
+	
+				int	pos = orgFileName.lastIndexOf( '.' );
+	
+				if ( pos != -1 ){
+	
+					String	ext = orgFileName.substring( pos+1 );
+	
+					wanted = !skip_extensons.contains( ext );
 				}
-				
-				if ( wanted && !skip_files.isEmpty()){
-				
-					if ( skip_files.contains(orgFileName.toLowerCase())){
+			}
+			
+			if ( wanted && !skip_files.isEmpty()){
+			
+				if ( skip_files.contains(orgFileName.toLowerCase())){
+					
+					wanted = false;
+					
+				}else{
+					
+					String sep = File.separator;
+					
+					for ( Object o: skip_files ){
 						
-						wanted = false;
+						if ( o instanceof Pattern ){
 						
-					}else{
-						
-						String sep = File.separator;
-						
-						for ( Object o: skip_files ){
+							Pattern pattern = (Pattern)o;
 							
-							if ( o instanceof Pattern ){
-							
-								Pattern pattern = (Pattern)o;
-								
-								try{
-																	
-									boolean full_path = pattern.toString().contains( sep.equals( "\\" )?"\\\\":sep );
-									
-									if ( full_path ){
-										
-										String target = orgFullName;
-											
-										if ( !target.startsWith( sep )){
-											
-											target = sep + target;
-										}
-										
-										if ( pattern.matcher( target ).find()){
-											
-											wanted = false;
-											
-											break;
-										}
-									}else{
-										
-										if ( pattern.matcher( orgFileName ).matches()){
-											
-											wanted = false;
-											
-											break;
-										}
-									}
-								}catch( Throwable e ){
-									
-									Debug.out( e );
-								}
-							}else{
-								
-								String match = (String)o;
-								
-								boolean full_path =  match.contains( sep );
+							try{
+																
+								boolean full_path = pattern.toString().contains( sep.equals( "\\" )?"\\\\":sep );
 								
 								if ( full_path ){
 									
 									String target = orgFullName;
-									
+										
 									if ( !target.startsWith( sep )){
 										
 										target = sep + target;
 									}
 									
-									if ( target.toLowerCase().contains( match )){
+									if ( pattern.matcher( target ).find()){
 										
 										wanted = false;
 										
@@ -3303,28 +3295,98 @@ TorrentUtils
 									}
 								}else{
 									
-									if ( orgFileName.toLowerCase().equals( match )){
+									if ( pattern.matcher( orgFileName ).matches()){
 										
 										wanted = false;
 										
 										break;
 									}
 								}
+							}catch( Throwable e ){
+								
+								Debug.out( e );
+							}
+						}else{
+							
+							String match = (String)o;
+							
+							boolean full_path =  match.contains( sep );
+							
+							if ( full_path ){
+								
+								String target = orgFullName;
+								
+								if ( !target.startsWith( sep )){
+									
+									target = sep + target;
+								}
+								
+								if ( target.toLowerCase().contains( match )){
+									
+									wanted = false;
+									
+									break;
+								}
+							}else{
+								
+								if ( orgFileName.toLowerCase().equals( match )){
+									
+									wanted = false;
+									
+									break;
+								}
 							}
 						}
 					}
 				}
 			}
-	
-			if ( !wanted ){
+			
+			if ( wanted ){
+					
+				int priority = 0;
 				
-				result[i] = true;
+				if ( !priority_file_exts.isEmpty()){
+					
+					int	pos = orgFileName.lastIndexOf( '.' );
+					
+					if ( pos != -1 ){
+		
+							// currently priority_file_exts INCLUDES the "." prefix...
+						
+						String	ext = orgFileName.substring( pos );
+						
+						if ( priority_file_exts_ignore_case ){
+	                    	
+							ext = ext.toLowerCase( Locale.US );
+	                    }
+						
+						if ( priority_file_exts.contains( ext )){
+							
+							priority = 1;
+						}
+					}
+				}
 				
-				has_skip = true;
+				if ( priority_auto == 1 ){
+					
+					priority += (num_files - i - 1);
+				}
+				
+				if ( priority != 0 ){
+					
+					priority_offsets[i] = priority;
+					
+					has_po = true;
+				}
+			}else{
+		
+				priority_offsets[i] = Integer.MIN_VALUE;
+				
+				has_po = true;
 			}
 		}
 		
-		return( has_skip?result:null );
+		return( has_po?priority_offsets:null );
 	}
 
 		// ignore files
