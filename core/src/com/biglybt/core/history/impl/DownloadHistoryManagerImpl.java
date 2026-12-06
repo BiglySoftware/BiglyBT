@@ -113,6 +113,8 @@ DownloadHistoryManagerImpl
 
 	TimerEvent	write_pending_event;
 
+	private boolean	history_load_failed;
+	
 	private long	active_load_time;
 	private long	dead_load_time;
 
@@ -1016,6 +1018,9 @@ DownloadHistoryManagerImpl
 
 				Map map = FileUtil.readResilientConfigFile( file );
 
+					// we deliberately assume "records" exists as all valid config
+					// has this entry and if it is missing we want to trigger an exception
+				
 				List<Map<String,Object>>	list = (List<Map<String,Object>>)map.get( "records" );
 
 				for ( Map<String,Object> m: list ){
@@ -1033,6 +1038,8 @@ DownloadHistoryManagerImpl
 			}
 		}catch( Throwable e ){
 
+			history_load_failed = true;
+			
 			Debug.out( e );
 		}
 
@@ -1046,31 +1053,38 @@ DownloadHistoryManagerImpl
 	{
 		// System.out.println( "saving " + file );
 
-		try{
-			Map<String,Object>	map = new HashMap<>();
-
-			List<Map<String,Object>>	list = new ArrayList<>(records.size());
-
-			map.put( "records", list );
-
-			for ( DownloadHistoryImpl record: records.values()){
-
-				try{
-					Map<String,Object>	m = record.exportToMap();
-
-					list.add( m );
-
-				}catch( Throwable e ){
-
-					Debug.out( e );
+		if ( history_load_failed ){
+			
+			Debug.out( "Not saving download history as previous load failed" );
+			
+		}else{
+			
+			try{
+				Map<String,Object>	map = new HashMap<>();
+	
+				List<Map<String,Object>>	list = new ArrayList<>(records.size());
+	
+				map.put( "records", list );
+	
+				for ( DownloadHistoryImpl record: records.values()){
+	
+					try{
+						Map<String,Object>	m = record.exportToMap();
+	
+						list.add( m );
+	
+					}catch( Throwable e ){
+	
+						Debug.out( e );
+					}
 				}
+	
+				FileUtil.writeResilientConfigFile( file, map );
+	
+			}catch( Throwable e ){
+	
+				Debug.out( e );
 			}
-
-			FileUtil.writeResilientConfigFile( file, map );
-
-		}catch( Throwable e ){
-
-			Debug.out( e );
 		}
 	}
 
