@@ -1021,6 +1021,8 @@ DHTDBImpl
 	private String						current_reason;
 	private long						current_start;
 	private LinkedList<RepublishEntry>	current_republishes;
+	private AsyncDispatcher				current_repubish_async = new AsyncDispatcher("repub");
+	
 	
 	private int	current_republish_total;
 	private int	current_republish_index;
@@ -1102,22 +1104,28 @@ DHTDBImpl
 							complete(
 								boolean				timeout )
 							{
-								synchronized( republish_lock ){
+									// need to go async to avoid a deadlock possibility caused by this
+									// method being called by a timeout loop and stalling the DHT
+								
+								current_repubish_async.dispatch(()->{
 									
-									if ( !done[0] ){
-									
-										done[0] = true;
+									synchronized( republish_lock ){
 										
-										if ( last_one ){
+										if ( !done[0] ){
+										
+											done[0] = true;
 											
-											log( current_reason + ": end (elapsed=" + (SystemTime.getMonotonousTime() - current_start + ")"));
-										}
+											if ( last_one ){
+												
+												log( current_reason + ": end (elapsed=" + (SystemTime.getMonotonousTime() - current_start + ")"));
+											}
+											
+											current_republish_active--;
 										
-										current_republish_active--;
-									
-										republishEntries();
+											republishEntries();
+										}
 									}
-								}
+								});
 							}
 						});
 			}catch( Throwable e ){
