@@ -136,6 +136,7 @@ MagnetPlugin
 	private BooleanParameter 	md_lookup;
 	private IntParameter	 	md_lookup_delay;
 	private BooleanParameter	md_start_stopped;
+	private BooleanParameter	md_add_at_top;
 	private StringParameter 	md_extra_trackers;
 	private IntParameter	 	timeout_param;
 	private StringListParameter	sources_param;
@@ -193,6 +194,10 @@ MagnetPlugin
 
 		md_start_stopped.setIndent(1, true );
 		
+		md_add_at_top	= config.addBooleanParameter2( "MagnetPlugin.use.md.add.at.top", "ConfigView.label.use.md.prioritize", true );
+
+		md_add_at_top.setIndent(1, true );
+
 		String et_default = "";
 		
 		for ( String etd: MD_EXTRA_TRACKERS ){
@@ -205,6 +210,7 @@ MagnetPlugin
 		
 		md_lookup.addEnabledOnSelection( md_lookup_delay );
 		md_lookup.addEnabledOnSelection( md_start_stopped );
+		md_lookup.addEnabledOnSelection( md_add_at_top );
 		md_lookup.addEnabledOnSelection( md_extra_trackers );
 
 		timeout_param		= config.addIntParameter2( "MagnetPlugin.timeout.secs", "MagnetPlugin.timeout.secs", PLUGIN_DOWNLOAD_TIMEOUT_SECS_DEFAULT );
@@ -2237,6 +2243,12 @@ MagnetPlugin
 		DownloadManager		dm )
 	{
 		dm.setUserData( DM_DN_CHANGED, "" );
+	}
+	
+	protected boolean
+	getNewDownloadsAtTop()
+	{
+		return( md_add_at_top.getValue());
 	}
 	
 	protected int

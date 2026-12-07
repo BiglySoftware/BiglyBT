@@ -1083,7 +1083,7 @@ MagnetPluginMDDownloader
 												
 						Download[] existing = download_manager.getDownloads();
 		
-						// add this one after the last existing metadata download
+							// add this one after the last existing metadata download
 		
 						int	move_to = 1;
 		
@@ -1100,7 +1100,10 @@ MagnetPluginMDDownloader
 							}
 						}
 		
-						download.moveTo( move_to );
+						if ( move_to != 1 || plugin.getNewDownloadsAtTop()){
+						
+							download.moveTo( move_to );
+						}
 		
 						int ss =  plugin.getMDDownloadStartState( core_dm );
 						
