@@ -1111,7 +1111,7 @@ DownloadHistoryManagerImpl
 				
 				if ( !added.isEmpty()){
 				
-					historyUpdated( added, DownloadHistoryEvent.DHE_HISTORY_MODIFIED, UPDATE_TYPE_DEAD );
+					historyUpdated( added, DownloadHistoryEvent.DHE_HISTORY_ADDED, UPDATE_TYPE_DEAD );
 				}
 			}
 
