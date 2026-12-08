@@ -18,12 +18,17 @@
 
 package com.biglybt.ui.swt.shells.main;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URL;
 import java.util.*;
+
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.widgets.FileDialog;
+import org.eclipse.swt.widgets.Shell;
 
 import com.biglybt.core.CoreFactory;
 import com.biglybt.core.category.Category;
@@ -63,6 +68,7 @@ import com.biglybt.ui.mdi.*;
 import com.biglybt.ui.swt.Utils;
 import com.biglybt.ui.swt.devices.DeviceManagerUI;
 import com.biglybt.ui.swt.mainwindow.IMenuConstants;
+import com.biglybt.ui.swt.mainwindow.TorrentOpener;
 import com.biglybt.ui.swt.mdi.MdiEntrySWT;
 import com.biglybt.ui.swt.mdi.MultipleDocumentInterfaceSWT;
 import com.biglybt.ui.swt.pif.UISWTViewEventListener;
@@ -1190,6 +1196,87 @@ public class MainMDISetup
 
 						if ( history_manager != null ){
 
+							String parentID = "sidebar." + MultipleDocumentInterface.SIDEBAR_SECTION_DOWNLOAD_HISTORY;
+
+							MenuManager menu_manager = pi.getUIManager().getMenuManager();
+							
+							List<MenuItem> mis = new ArrayList<>();
+							
+							
+							MenuItem menu_item = menu_manager.addMenuItem( parentID, "Subscription.menu.import" );
+							mis.add( menu_item );
+							
+							menu_item.addListener( 
+									new MenuItemListener() 
+									{
+										@Override
+										public void
+										selected(
+											MenuItem menu, Object target ) 
+										{
+											final Shell shell = Utils.findAnyShell();
+
+											FileDialog dialog = new FileDialog( shell, SWT.SYSTEM_MODAL | SWT.OPEN );
+
+											dialog.setFilterPath( TorrentOpener.getFilterPathTorrent());
+
+											dialog.setText(MessageText.getString( "importTorrentWizard.importfile.title" ));
+
+											dialog.setFilterExtensions(new String[] { "*.json", Constants.FILE_WILDCARD });
+
+											dialog.setFilterNames(new String[] { "*.json", Constants.FILE_WILDCARD });
+											
+											String str = dialog.open();
+
+											if ( str != null ){
+											
+												history_manager.importFromFile( new File( str ));
+											}
+										}
+									});
+							
+							menu_item = menu_manager.addMenuItem( parentID, "Subscription.menu.export" );
+							mis.add( menu_item );
+							
+							menu_item.addListener( 
+									new MenuItemListener() 
+									{
+										@Override
+										public void
+										selected(
+											MenuItem menu, Object target ) 
+										{
+											final Shell shell = Utils.findAnyShell();
+
+											FileDialog dialog = new FileDialog( shell, SWT.SYSTEM_MODAL | SWT.OPEN );
+
+											dialog.setFilterPath( TorrentOpener.getFilterPathTorrent());
+
+											dialog.setText(MessageText.getString( "exportTorrentWizard.exportfile.title" ));
+
+											dialog.setFilterExtensions(new String[]{ "*.json" });
+
+											String str = dialog.open();
+
+											if ( str != null ){
+
+												if ( !( str.toLowerCase( Locale.US ).endsWith( ".json" ))){
+
+													str += ".json";
+												}
+												
+												history_manager.exportToFile( new File( str ));
+											}
+										}
+									});							
+							
+							
+							menu_item = menu_manager.addMenuItem( parentID, "dlhist.mdi.sep" );
+							mis.add( menu_item );
+							menu_item.setDisposeWithUIDetach(UIInstance.UIT_SWT);
+							menu_item.setStyle( MenuItem.STYLE_SEPARATOR );
+
+							
 							final DownloadHistoryListener history_listener =
 								new DownloadHistoryListener()
 								{
@@ -1213,6 +1300,11 @@ public class MainMDISetup
 										MdiEntry entry, boolean userClosed)
 									{
 										history_manager.removeListener( history_listener );
+										
+										for ( MenuItem mi: mis ){
+											
+											mi.remove();
+										}
 									}
 								});
 						}

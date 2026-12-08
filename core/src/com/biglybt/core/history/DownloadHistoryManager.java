@@ -22,6 +22,7 @@
 
 package com.biglybt.core.history;
 
+import java.io.File;
 import java.util.List;
 
 public interface
@@ -57,6 +58,14 @@ DownloadHistoryManager
 		byte[]		hash,
 		boolean		with_redownload );	// setting this true has side-effects...
 
+	public void
+	exportToFile(
+		File		file );
+	
+	public void
+	importFromFile(
+		File		file );
+	
 	public void
 	addListener(
 		DownloadHistoryListener		listener,

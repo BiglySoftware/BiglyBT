@@ -22,6 +22,7 @@
 
 package com.biglybt.core.history.impl;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
@@ -1005,6 +1006,121 @@ DownloadHistoryManagerImpl
 		}
 	}
 
+	public void
+	exportToFile(
+		File		file )
+	{
+		try{
+			Map<String,Object>	root = new HashMap<>();
+			
+			List<Map> list = new ArrayList<>();
+			
+			root.put( "records", list );
+			
+			synchronized( lock ){
+				
+				Map<Long,DownloadHistoryImpl> records = getDeadHistory();
+				
+				for ( DownloadHistoryImpl record: records.values()){
+					
+					list.add( record.exportToMap());
+				}
+			}
+			
+			String json = BEncoder.encodeToJSON( root );
+			
+			FileUtil.writeStringAsFile( file, json );
+	
+		}catch( Throwable e ){
+			
+			Debug.out( e );
+		}
+	}
+	
+	public void
+	importFromFile(
+		File		file )
+	{
+		try{
+			String json = FileUtil.readFileAsString( file, -1 );
+			
+			Map<String,Object> map = BDecoder.decodeFromJSON( json );
+			
+			List<Map> list = (List<Map>)map.get( "records" );
+			
+			Map<Long,DownloadHistoryImpl>	records = new HashMap<>();
+			
+			synchronized( lock ){
+				
+				List<DownloadHistory> existing = getHistory();
+				
+				ByteArrayHashMap<Object>	existing_map = new ByteArrayHashMap<>();
+				
+				for ( DownloadHistory h: existing ){
+					
+					byte[] hash1 = h.getTorrentHash();
+					
+					if ( hash1 != null ){
+						
+						existing_map.put( hash1, "" );
+					}
+					
+					byte[] hash2 = h.getTorrentV2Hash();
+					
+					if ( hash2 != null ){
+						
+						existing_map.put( hash2, "" );
+					}
+				}
+				
+				Map<Long,DownloadHistoryImpl> dead_history = getDeadHistory();
+
+				List<DownloadHistory> added = new ArrayList<>( list.size());
+				
+				for ( Map m: list ){
+					
+					try{
+						DownloadHistoryImpl record = new DownloadHistoryImpl( records, m );
+						
+						byte[] h1 = record.getTorrentHash();
+						
+						if ( h1 != null && existing_map.containsKey( h1 )){
+							
+							continue;
+						}
+						
+						byte[] h2 = record.getTorrentV2Hash();
+						
+						if ( h2 != null && existing_map.containsKey( h2 )){
+							
+							continue;
+						}
+						
+						
+						dead_history.put( record.getUID(), record );
+
+						record.setHistoryReference( dead_history );
+
+						added.add( record );
+						
+					}catch( Throwable e ){
+						
+						Debug.out( e );
+					}
+				}
+				
+				if ( !added.isEmpty()){
+				
+					historyUpdated( added, DownloadHistoryEvent.DHE_HISTORY_MODIFIED, UPDATE_TYPE_DEAD );
+				}
+			}
+
+		}catch( Throwable e ){
+			
+			Debug.out( e );
+		}
+	}
+	
 	private Map<Long,DownloadHistoryImpl>
 	loadHistory(
 		String		file )
