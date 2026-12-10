@@ -21,6 +21,8 @@ import java.util.List;
 
 import static com.biglybt.core.config.ConfigKeys.ICFG_USER_MODE;
 
+import java.io.File;
+import java.lang.ref.WeakReference;
 import java.util.*;
 
 import org.eclipse.swt.SWT;
@@ -38,8 +40,12 @@ import com.biglybt.core.internat.MessageText;
 import com.biglybt.core.logging.LogEvent;
 import com.biglybt.core.logging.LogIDs;
 import com.biglybt.core.logging.Logger;
+import com.biglybt.core.util.BDecoder;
+import com.biglybt.core.util.Base32;
 import com.biglybt.core.util.Constants;
 import com.biglybt.core.util.Debug;
+import com.biglybt.core.util.FileUtil;
+import com.biglybt.core.util.SystemProperties;
 import com.biglybt.core.util.SystemTime;
 import com.biglybt.core.util.Timer;
 import com.biglybt.pifimpl.local.ui.config.*;
@@ -653,7 +659,6 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 					shell.setCursor(shell.getDisplay().getSystemCursor(SWT.CURSOR_WAIT));
 				}
 				try {
-					ArrayList<TreeItem> foundItems = new ArrayList<>();
 					TreeItem[] items = tree.getItems();
 					try{
 						cConfig.setLayoutDeferred( true );
@@ -663,7 +668,7 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 								item.setExpanded(false);
 							}
 	
-							filterTree(items, filterText, foundItems);
+							filterTree(items, filterText );
 						} finally {
 							tree.setRedraw(true);
 						}
@@ -683,15 +688,98 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 		});
 	}
 
-	private Map<TreeItem,Set<String>> treeItemTextSet = new HashMap<>();
+	private static final String		CACHE_FILE = "configview-search-cache.dat";
 	
-	protected void filterTree(TreeItem[] items, String text,
-			ArrayList<TreeItem> foundItems) {
+	private WeakReference<Map<String,Object>>	searchTextCacheRef = new WeakReference<>(null);
+	
+	protected void 
+	filterTree(
+		TreeItem[]			items, 
+		String				text )
+	{
+		Map<String,Object> searchTextCache = searchTextCacheRef.get();
+		
+		if ( searchTextCache == null ){
+		
+			File cache_dir = FileUtil.newFile( SystemProperties.getUserPath(), "cache" );
+			
+			File cache_file = FileUtil.newFile( cache_dir, CACHE_FILE );
+			
+			if ( FileUtil.resilientFileExists( cache_file )){
+				
+				try{
+					Map map = FileUtil.readResilientFile( cache_file );
+					
+					searchTextCache = BDecoder.decodeStrings( map );
+										
+				}catch( Throwable e ){
+				}
+			}
+			
+			if ( searchTextCache == null ){
+			
+				searchTextCache = new HashMap<>();
+			}
+			
+			searchTextCacheRef = new WeakReference<>( searchTextCache );
+		}
+		
+		String locale = MessageText.getCurrentLocale().toString();
+		
+		String cache_key = Constants.BIGLYBT_VERSION + "/" + pluginSections.size() + "/" + locale;
+
+		String key = (String)searchTextCache.get( "key" );
+		
+		if ( key == null || !key.equals( cache_key )){
+			
+			searchTextCache.remove( "cache" );
+		}
+		
+		Map<String,List<String>> textCache = (Map<String,List<String>>)searchTextCache.get( "cache" );
+		
+		if ( textCache == null ){
+			
+			textCache = new HashMap<>();
+			
+			searchTextCache.put( "cache", textCache );
+		}
+		
+		searchTextCache.put( "key", cache_key );
+		
 		text = text.toLowerCase();
-		for (TreeItem item : items) {
+		
+		if ( filterTreeSupport( items, "", text, textCache )){
+						
+			File cache_dir = FileUtil.newFile( SystemProperties.getUserPath(), "cache" );
+
+			if ( !cache_dir.exists()){
+				
+				cache_dir.mkdirs();
+			}
+			
+			File cache_file = FileUtil.newFile( cache_dir, CACHE_FILE );
+			
+			FileUtil.writeResilientFile( cache_file, searchTextCache );
+		}
+	}
+	
+	protected boolean 
+	filterTreeSupport(
+		TreeItem[]					items,
+		String						prefix,
+		String						text,
+		Map<String,List<String>>	textCache )
+	{
+		boolean cacheUpdated = false;
+		
+		for ( TreeItem item : items ){
+			
 			boolean didBuild = false;
+			
 			try{
-				Set<String> itemTextSet = treeItemTextSet.get( item );
+				String itemName = prefix + "." + Base32.encode( item.getText().getBytes( Constants.UTF_8 ));
+				
+				List<String> itemTextSet = textCache.get( itemName );
 				
 				if ( itemTextSet == null ){
 					
@@ -701,9 +789,15 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 						continue;
 					}
 					
-					itemTextSet = new HashSet<>();
-					treeItemTextSet.put(item, itemTextSet);
-					buildTextSet( composite, itemTextSet );
+					Set<String> temp = new HashSet<>();
+					
+					buildTextSet( composite, temp );
+					
+					itemTextSet = new ArrayList<>( temp );
+					
+					textCache.put(itemName, itemTextSet );
+					
+					cacheUpdated = true;
 				}
 				
 				boolean hit = false;
@@ -727,9 +821,7 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 				}
 				
 				if ( hit ){
-					
-					foundItems.add(item);
-	
+						
 					ensureExpandedTo(item);
 					
 					item.setFont(filterFoundFont);
@@ -739,7 +831,11 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 					item.setFont(null);
 				}
 				
-				filterTree(item.getItems(), text, foundItems);
+				if ( filterTreeSupport( item.getItems(), itemName, text, textCache )){
+					
+					cacheUpdated = true;
+				}
+				
 			}finally{
 				  if ( didBuild ){
 				  
@@ -759,6 +855,8 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 				  }
 			}
 		}
+		
+		return( cacheUpdated );
 	}
 
 	private static void ensureExpandedTo(TreeItem item) {
@@ -1477,6 +1575,7 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 	  Utils.disposeSWTObjects(headerFont, filterFoundFont);
 	  headerFont = null;
 	  filterFoundFont = null;
+	  searchTextCacheRef = null;
   }
 
 	private static String getFullTitle() {

@@ -1256,6 +1256,16 @@ public class FileUtil {
  		return( readResilientFile( parent_dir, file_name, use_backups ));
 	}
 
+  	public static boolean
+  	resilientFileExists(
+  		File		file )
+  	{
+ 		boolean use_backups = COConfigurationManager.getBooleanParameter("Use Config File Backups" );
+
+ 		return( file.exists() ||
+ 				( use_backups && newFile( file.getParentFile(), file.getName() + ".bak" ).exists()));
+  	}
+  	
 	/**
 	 *
  	 * @return Map read from config file, or empty HashMap if error
