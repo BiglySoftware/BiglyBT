@@ -5197,6 +5197,8 @@ public class GlobalManagerImpl
 		extends TagTypeWithState
 		implements DownloadManagerListener
 	{
+		private final Object	dst_lock = new Object();
+		
 		private final int[] color_default = { 41, 140, 165 };
 
 		private final Object	main_tag_key 	= new Object();
@@ -5477,7 +5479,7 @@ public class GlobalManagerImpl
 
 				manager.setUserData( main_tag_key, new_tag );
 
-				synchronized( this ){
+				synchronized( dst_lock ){
 
 					boolean	was_inactive = tag_inactive.hasTaggable( manager );
 
@@ -5526,7 +5528,7 @@ public class GlobalManagerImpl
 
 			if ( was_complete == null || was_complete != complete ){
 
-				synchronized( this ){
+				synchronized( dst_lock ){
 
 					if ( complete ){
 
@@ -5554,7 +5556,7 @@ public class GlobalManagerImpl
 		void
 		updateActive()
 		{
-			synchronized( this ){
+			synchronized( dst_lock ){
 
 				Set<DownloadManager> active 	= new IdentityHashSet<>(tag_active.getTaggedDownloads());
 
@@ -5622,7 +5624,7 @@ public class GlobalManagerImpl
 				old_tag.removeTaggable( manager );
 			}
 
-			synchronized( this ){
+			synchronized( dst_lock ){
 
 				for ( TagDownloadWithState tag: derived_tags ){
 					

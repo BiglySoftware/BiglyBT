@@ -1144,7 +1144,7 @@ TagTypeBase
  		
 		List<Tag> tags;
 
-		synchronized( this ){
+		synchronized( tag_groups ){
  			
 			tags = old_group.getTags();
 			
@@ -1197,7 +1197,7 @@ TagTypeBase
  			return;
  		}
  		
- 		synchronized( this ){
+ 		synchronized( tag_groups ){
  			
  			if ( old_name != null ){
  				
@@ -1237,7 +1237,7 @@ TagTypeBase
  			
  		}else{
  			
- 			synchronized( this ){
+ 			synchronized( tag_groups ){
  				
  				TagGroupImpl result = tag_groups.get( name );
  				
