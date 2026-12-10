@@ -1575,7 +1575,7 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 	  Utils.disposeSWTObjects(headerFont, filterFoundFont);
 	  headerFont = null;
 	  filterFoundFont = null;
-	  searchTextCacheRef = null;
+	  searchTextCacheRef = new WeakReference<>(null);
   }
 
 	private static String getFullTitle() {
