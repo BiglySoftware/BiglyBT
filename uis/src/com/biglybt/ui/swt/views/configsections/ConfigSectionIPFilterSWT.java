@@ -425,10 +425,12 @@ public class ConfigSectionIPFilterSWT
 				
 				Utils.execSWTThread(()->{
 					ipRanges = ranges;
-					table.setItemCount(ipRanges.length);
-					table.clearAll();
-						// 	bug 69398 on Windows
-					table.redraw();
+					if ( !table.isDisposed()){
+						table.setItemCount(ipRanges.length);
+						table.clearAll();
+							// 	bug 69398 on Windows
+						table.redraw();
+					}
 				});
 			});
 		}

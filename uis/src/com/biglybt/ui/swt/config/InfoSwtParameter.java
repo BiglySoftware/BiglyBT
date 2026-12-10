@@ -129,7 +129,7 @@ public class InfoSwtParameter
 		if (configID != null) {
 			setConfigValueProcessor(String.class);
 		} else {
-			refreshControl();
+			refreshControl( true );
 		}
 	}
 
@@ -142,6 +142,13 @@ public class InfoSwtParameter
 	@Override
 	public void refreshControl() {
 		super.refreshControl();
+		refreshControl( false );
+	}
+	
+	private void
+	refreshControl(
+		boolean	building )
+	{
 		Utils.execSWTThread(() -> {
 			if (control.isDisposed()) {
 				return;
@@ -167,8 +174,10 @@ public class InfoSwtParameter
 				Utils.setTextWithURLs((StyledText)control, value, true );
 			}
 
-			if (value.contains("\n") && !(control instanceof Text)) {
-				Utils.relayoutUp(control.getParent());
+			if ( !building ){
+				if (value.contains("\n") && !(control instanceof Text)) {
+					Utils.relayoutUp(control.getParent());
+				}
 			}
 		});
 	}

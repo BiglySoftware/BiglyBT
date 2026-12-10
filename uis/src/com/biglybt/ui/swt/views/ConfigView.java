@@ -683,27 +683,81 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 		});
 	}
 
+	private Map<TreeItem,Set<String>> treeItemTextSet = new HashMap<>();
+	
 	protected void filterTree(TreeItem[] items, String text,
 			ArrayList<TreeItem> foundItems) {
 		text = text.toLowerCase();
 		for (TreeItem item : items) {
-			ensureSectionBuilt(item, false);
-			ScrolledComposite composite = (ScrolledComposite) item.getData(TREEITEMDATA_PANEL);
-			if (composite == null || composite.isDisposed()) {
-				continue;
-			}
+			boolean didBuild = false;
+			try{
+				Set<String> itemTextSet = treeItemTextSet.get( item );
+				
+				if ( itemTextSet == null ){
+					
+					didBuild = ensureSectionBuilt(item, false);
+					ScrolledComposite composite = (ScrolledComposite) item.getData(TREEITEMDATA_PANEL);
+					if (composite == null || composite.isDisposed()) {
+						continue;
+					}
+					
+					itemTextSet = new HashSet<>();
+					treeItemTextSet.put(item, itemTextSet);
+					buildTextSet( composite, itemTextSet );
+				}
+				
+				boolean hit = false;
+				
+				if ( text.length() > 0 ){
+					
+					hit = item.getText().toLowerCase().contains(text);
+				
+					if ( !hit ){
+						
+						for ( String str: itemTextSet ){
+							
+							if ( str.contains( text )){
+								
+								hit = true;
+								
+								break;
+							}
+						}
+					}
+				}
+				
+				if ( hit ){
+					
+					foundItems.add(item);
+	
+					ensureExpandedTo(item);
+					
+					item.setFont(filterFoundFont);
+					
+				}else{
+					
+					item.setFont(null);
+				}
+				
+				filterTree(item.getItems(), text, foundItems);
+			}finally{
+				  if ( didBuild ){
+				  
+					  BaseConfigSection configSection = (BaseConfigSection) item.getData(TREEITEMDATA_CONFIGSECTION);
 
-			if (text.length() > 0
-					&& (item.getText().toLowerCase().contains(text) || compositeHasText(
-					composite, text))) {
-				foundItems.add(item);
-
-				ensureExpandedTo(item);
-				item.setFont(filterFoundFont);
-			} else {
-				item.setFont(null);
+					  if ( configSection != null ){
+						  configSection.deleteConfigSection();
+						  sectionsCreated.remove(configSection);
+					  }
+						
+					  ScrolledComposite composite = (ScrolledComposite) item.getData(TREEITEMDATA_PANEL);
+					  if (composite != null && !composite.isDisposed()) {
+						  Control previous = composite.getContent();
+						  composite.setContent( null );
+						  Utils.disposeComposite((Composite)previous, true);
+					  }
+				  }
 			}
-			filterTree(item.getItems(), text, foundItems);
 		}
 	}
 
@@ -720,54 +774,41 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 	 * @param text
 	 * @return
 	 */
-	private static boolean compositeHasText(Composite composite, String text) {
+	private static void buildTextSet(Composite composite, Set<String> textSet ) {
 		Control[] children = composite.getChildren();
 
 		for (Control child : children) {
+			String text = null;
 			if (child instanceof Label) {
-				if (((Label) child).getText().toLowerCase().contains(text)) {
-					return true;
-				}
+				text = ((Label) child).getText();
 			} else if (child instanceof Group) {
-				if (((Group) child).getText().toLowerCase().contains(text)) {
-					return true;
-				}
+				text = ((Group) child).getText();
+			
 			} else if (child instanceof Button) {
-				if (((Button) child).getText().toLowerCase().contains(text)) {
-					return true;
-				}
+				text = ((Button) child).getText();
 			} else if (child instanceof org.eclipse.swt.widgets.List) {
 				String[] items = ((org.eclipse.swt.widgets.List) child).getItems();
 				for (String item : items) {
-					if (item.toLowerCase().contains(text)) {
-						return true;
-					}
+					textSet.add( item.toLowerCase());
 				}
 			} else if (child instanceof Combo) {
 				String[] items = ((Combo) child).getItems();
 				for (String item : items) {
-					if (item.toLowerCase().contains(text)) {
-						return true;
-					}
+					textSet.add( item.toLowerCase());
 				}
 			}else if (child instanceof Text) {
-				if (((Text) child).getText().toLowerCase().contains(text)) {
-					return( true );
-				}
+				text =  ((Text) child).getText();
 			}else if (child instanceof Spinner) {
-				if (((Spinner) child).getText().toLowerCase().contains(text)) {
-					return( true );
-				}
+				text = ((Spinner)child).getText();
 			}
 
 			if (child instanceof Composite) {
-				if (compositeHasText((Composite) child, text)) {
-					return true;
-				}
+				buildTextSet((Composite) child, textSet);
+			}
+			if ( text != null ){
+				textSet.add( text.toLowerCase());
 			}
 		}
-
-		return false;
 	}
 
 	private static void saveLatestSelection(TreeItem item) {
@@ -1013,7 +1054,7 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 	 */
 	private void highlightControl(Control control, String text, boolean type1 ) {
 		control.setFont(headerFont);
-		
+		control.requestLayout();	// need this sometimes to ensure wider font doesn't get truncated
 		if ( Constants.isWindows ){
 			
 			control.setBackground(Colors.getSystemColor(control.getDisplay(), SWT.COLOR_INFO_BACKGROUND));
@@ -1042,31 +1083,31 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 		}
 	}
 
-	private void 
+	private boolean 
 	ensureSectionBuilt(
 		TreeItem treeSection, 
 		boolean recreateIfAlreadyThere) 
 	{
 		if (treeSection == null) {
-			return;
+			return( false );
 		}
     
 		ScrolledComposite item = (ScrolledComposite)treeSection.getData(TREEITEMDATA_PANEL);
 
 		if (item == null) {
-			return;
+			return( false );
 		}
 
 		BaseConfigSection configSection = (BaseConfigSection) treeSection.getData(TREEITEMDATA_CONFIGSECTION);
 
 		if (configSection == null) {
-			return;
+			return( false );
 		}
 
 		Control previous = item.getContent();
 		if (previous instanceof Composite) {
 			if (!recreateIfAlreadyThere) {
-				return;
+				return( false );
 			}
 			configSection.deleteConfigSection();
 			sectionsCreated.remove(configSection);
@@ -1126,6 +1167,8 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 				// for use in SWTThread when hacking scroll behaviour on Linux
 			item.setData("LastScrollTime", SystemTime.getMonotonousTime());
 		});
+		
+		return( true );
 	}
 
 	private static void buildUnavailableSection(Composite parent,
