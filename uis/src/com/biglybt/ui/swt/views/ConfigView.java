@@ -826,9 +826,14 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 					
 					item.setFont(filterFoundFont);
 					
+					if ( Utils.isDarkAppearanceNativeWindows()){
+					
+						item.setForeground( Colors.white );
+					}
 				}else{
 					
 					item.setFont(null);
+					item.setForeground(null);
 				}
 				
 				if ( filterTreeSupport( item.getItems(), itemName, text, textCache )){
@@ -1159,6 +1164,12 @@ public class ConfigView implements UISWTViewCoreEventListener, ConfigSectionRepo
 			
 			control.setForeground(Colors.getSystemColor(control.getDisplay(), SWT.COLOR_INFO_FOREGROUND));
 			
+			if ( Utils.isDarkAppearanceNative()){
+			
+				Utils.setSkinnedBackground(control,Colors.getSystemColor(control.getDisplay(), SWT.COLOR_INFO_BACKGROUND),true);
+			
+				Utils.setSkinnedForeground(control,Colors.getSystemColor(control.getDisplay(), SWT.COLOR_INFO_FOREGROUND),true);
+			}
 		}else{
 			
 			control.setBackground(Utils.isDarkAppearanceNative()?Colors.dark_grey:Colors.fadedYellow );
