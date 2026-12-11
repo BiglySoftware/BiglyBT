@@ -369,7 +369,7 @@ public class PeerUtils {
     int curConnTotal = PeerIdentityManager.getTotalIdentityCount();
 
     	// specific max here will default to the global per-torrent default if not explicitly set
-    	// so we don't need to consider CONFIG_MAX_CONN_PER_TORRENT seperately
+    	// so we don't need to consider CONFIG_MAX_CONN_PER_TORRENT separately
 
     int	PER_TORRENT_LIMIT = specific_max;
 
