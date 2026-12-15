@@ -300,23 +300,15 @@ public class ManagerUtils {
 		while (f != null && !f.exists())
 			f = f.getParentFile();
 
-		if (f == null)
+		if ( f == null ){
+			
 			return;
-
+		}
+		
 		PlatformManager mgr = PlatformManagerFactory.getPlatformManager();
 
-		if (mgr.hasCapability(PlatformManagerCapabilities.ShowFileInBrowser)) {
-			try {
-				PlatformManagerFactory.getPlatformManager().showFile(f.toString());
-				return;
-			} catch (PlatformManagerException e) {
-				Debug.printStackTrace(e);
-			}
-		}
-
-		if (f.isDirectory()) {
-			Utils.launch(f.toString()); // default launcher
-		} else {
+		//if ( !f.isDirectory()){
+			
 			String cmd = Utils.getPredefinedExplicitLauncher( Utils.PL_SHOW_FILE );
 			
 			if ( cmd != null ){
@@ -325,10 +317,28 @@ public class ManagerUtils {
 				
 				Utils.launchFileExplicit( f.getAbsolutePath(), cmd_args );
 				
-			}else{
-			
-				Utils.launch(f.getParent().toString());
+				return;
 			}
+		//}
+		
+		if ( mgr.hasCapability(PlatformManagerCapabilities.ShowFileInBrowser)){
+			
+			try {
+				
+				PlatformManagerFactory.getPlatformManager().showFile(f.toString());
+				
+				return;
+				
+			} catch (PlatformManagerException e) {
+				Debug.printStackTrace(e);
+			}
+		}
+
+		if (f.isDirectory()) {
+			Utils.launch(f.toString()); // default launcher
+		} else {
+		
+			Utils.launch(f.getParent().toString());
 		}
 	}
 
