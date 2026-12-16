@@ -38,7 +38,7 @@ public class PeerSourceItem
 {
   /** Default Constructor */
   public PeerSourceItem(String table_id) {
-    super("source", ALIGN_TRAIL, POSITION_INVISIBLE, 40, table_id);
+    super("source", ALIGN_LEAD, POSITION_INVISIBLE, 40, table_id);
   }
 
 	@Override
