@@ -313,7 +313,7 @@ public class ManagerUtils {
 			
 			if ( cmd != null ){
 				
-				String[] cmd_args = GeneralUtils.splitQuotedTokens( cmd );
+				String[] cmd_args = GeneralUtils.splitQuotedTokens( cmd, true );
 				
 				Utils.launchFileExplicit( f.getAbsolutePath(), cmd_args );
 				

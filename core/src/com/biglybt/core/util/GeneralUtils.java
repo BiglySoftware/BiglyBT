@@ -115,7 +115,7 @@ GeneralUtils
 	}
 
 		/**
-		 * splits space separated tokens respecting quotes (either " or ' )
+		 * splits space separated tokens respecting quotes (either " or ' ). Handles escaped " or ' and removes all other escapes
 		 * @param str
 		 * @return
 		 */
@@ -123,6 +123,22 @@ GeneralUtils
 	public static String[]
 	splitQuotedTokens(
 		String		str )
+	{
+		return( splitQuotedTokens( str, false ));
+	}
+	
+		/**
+		 * 
+		 * @param str
+		 * @param preserve_escapes whether to retain escapes other than \', \". Note that \\ is replaced with \ to handle legacy case where user 
+		 *                         manually escaped file separators (e.g. C:\\Program Files\\....) 
+		 * @return
+		 */
+	
+	public static String[]
+	splitQuotedTokens(
+		String		str,
+		boolean		preserve_escapes )
 	{
 		List<String>	bits = new ArrayList<>();
 
@@ -145,6 +161,11 @@ GeneralUtils
 
 			if ( escape ){
 
+				if ( preserve_escapes && c != '\'' && c != '"' && c != '\\' ){
+						
+					bit += '\\';
+				}
+				
 				bit += c;
 
 				escape = false;
