@@ -142,15 +142,21 @@ public class ConfigSectionInterfaceSWT
 		BooleanParameterImpl stdo = new BooleanParameterImpl(
 				"System Tray Disabled Override",
 				"ConfigView.label.closetotrayoverride");
-		add(stdo, listSysTray);
+		if (!Constants.isOSX) {
+			add(stdo, listSysTray);
+		}
 
 		BooleanParameterImpl ctt = new BooleanParameterImpl("Close To Tray",
 				"ConfigView.label.closetotray");
-		add(ctt, listSysTray);
+		if (!Constants.isOSX) {
+			add(ctt, listSysTray);
+		}
 
 		BooleanParameterImpl mtt = new BooleanParameterImpl("Minimize To Tray",
 				"ConfigView.label.minimizetotray");
-		add(mtt, listSysTray);
+		if (!Constants.isOSX) {
+			add(mtt, listSysTray);
+		}
 
 		BooleanParameterImpl esttt = new BooleanParameterImpl(
 				"ui.systray.tooltip.enable", "ConfigView.label.enableSystrayToolTip");

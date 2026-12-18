@@ -613,7 +613,7 @@ public class MainWindowImpl
 					
 					Utils.setUIVisible( false );
 					
-					if (	COConfigurationManager.getBooleanParameter("Minimize To Tray") && 
+					if (!Constants.isOSX && COConfigurationManager.getBooleanParameter("Minimize To Tray") &&
 							( 	( systemTraySWT != null && COConfigurationManager.getBooleanParameter("Enable System Tray")) || 
 								COConfigurationManager.getBooleanParameter("System Tray Disabled Override"))){						
 
