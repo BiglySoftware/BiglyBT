@@ -579,9 +579,10 @@ public class MainWindowImpl
 					if (disposedOrDisposing) {
 						return;
 					}
-					if (	COConfigurationManager.getBooleanParameter("Close To Tray") && 
-							( 	( systemTraySWT != null && COConfigurationManager.getBooleanParameter("Enable System Tray")) || 
-								COConfigurationManager.getBooleanParameter("System Tray Disabled Override"))){						
+					if (Constants.isOSX || (
+							COConfigurationManager.getBooleanParameter("Close To Tray") &&
+							((systemTraySWT != null && COConfigurationManager.getBooleanParameter("Enable System Tray")) ||
+								COConfigurationManager.getBooleanParameter("System Tray Disabled Override")))) {
 
 						minimizeToTray(event);
 						
