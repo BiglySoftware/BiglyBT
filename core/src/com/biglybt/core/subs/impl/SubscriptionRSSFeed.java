@@ -207,13 +207,16 @@ SubscriptionRSSFeed
 
 					Date date = (Date)result.getProperty( SearchResult.PR_PUB_DATE );
 
-					long 	millis = date.getTime();
-
-					if ( millis > feed_date ){
-
-						feed_date = millis;
-
-						new_date = true;
+					if ( date != null ){
+						
+						long 	millis = date.getTime();
+	
+						if ( millis > feed_date ){
+	
+							feed_date = millis;
+	
+							new_date = true;
+						}
 					}
 				}
 
