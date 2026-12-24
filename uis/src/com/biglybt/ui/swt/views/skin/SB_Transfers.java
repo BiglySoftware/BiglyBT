@@ -691,6 +691,36 @@ public class SB_Transfers
 		return( menuItem );
 	}
 	
+	private static boolean
+	canCollapseAll(
+		Composite	comp )
+	{
+		if ( comp != null ){
+			
+			Object obj = comp.getData( "MyTorrentsView.instance" );
+			
+			if ( obj != null ){
+				
+				return( true );
+			}
+			
+			Control[] kids = comp.getChildren();
+			
+			for ( Control k: kids ){
+				
+				if ( k instanceof Composite ){
+					
+					if ( canCollapseAll((Composite)k)){
+						
+						return( true );
+					}
+				}
+			}
+		}
+		
+		return( false );
+	}
+
 	private static void
 	collapseAll(
 		Composite	comp )
@@ -742,10 +772,17 @@ public class SB_Transfers
 			}
 		});
 		
+		menuItem.addFillListener((item,data)->{
+			
+			MdiEntrySWT entry = (MdiEntrySWT)mdi.getEntry( id );
+			
+			menuItem.setEnabled( entry != null && canCollapseAll( entry.getComposite()));
+		});
+		
 		return( menuItem );
 	}
 	
-	private static void 
+	private static org.eclipse.swt.widgets.MenuItem 
 	addMenuCollapseAll( 
 		MultipleDocumentInterface mdi,  Menu menu, String group_id )
 	{
@@ -760,6 +797,8 @@ public class SB_Transfers
 				
 				collapseAll( entry.getComposite());
 			});
+		
+		return( item );
 	}
 
 	/**
@@ -1931,7 +1970,9 @@ public class SB_Transfers
 											
 											TagGroup tg = tag.getGroupContainer();
 											
-											addMenuCollapseAll( mdi, menuTree, entry.getViewID());
+											org.eclipse.swt.widgets.MenuItem item = addMenuCollapseAll( mdi, menuTree, entry.getViewID());
+											
+											item.setEnabled( canCollapseAll( entrySWT.getComposite()));
 											
 											new org.eclipse.swt.widgets.MenuItem( menuTree, SWT.SEPARATOR );
 											
