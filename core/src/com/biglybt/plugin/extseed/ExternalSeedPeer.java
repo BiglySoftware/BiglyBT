@@ -1026,6 +1026,10 @@ ExternalSeedPeer
 				public void setEncoder(MessageStreamEncoder encoder ){}
 
 				@Override
+				public MessageStreamEncoder getEncoder(){
+					return null;
+				}
+				@Override
 				public void sendMessage(Message message ){}
 
 				@Override

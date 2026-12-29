@@ -27,6 +27,7 @@ import com.biglybt.pif.network.OutgoingMessageQueue;
 import com.biglybt.pif.network.OutgoingMessageQueueListener;
 import com.biglybt.pifimpl.local.messaging.MessageAdapter;
 import com.biglybt.pifimpl.local.messaging.MessageStreamEncoderAdapter;
+import com.biglybt.pifimpl.local.messaging.MessageStreamEncoderAdapter2;
 
 
 
@@ -49,6 +50,10 @@ public class OutgoingMessageQueueImpl implements OutgoingMessageQueue {
     core_queue.setEncoder( new MessageStreamEncoderAdapter( encoder ) );
   }
 
+  @Override
+	public MessageStreamEncoder getEncoder(){
+	  return( new MessageStreamEncoderAdapter2( core_queue.getEncoder()));
+  }
 
   @Override
   public void sendMessage(Message message ) {

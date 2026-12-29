@@ -56,5 +56,10 @@ implements
 		return new RawMessage[]{ AZMessageFactory.createAZRawMessage( message, padding_mode  )};
 	}
 
-
+	@Override
+	public Message[] 
+	getSupportedMessages()
+	{
+		return( new Message[0] );
+	}
 }

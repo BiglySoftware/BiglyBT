@@ -80,4 +80,11 @@ HTTPMessageEncoder
 
 		return( new RawMessage[]{ raw_message });
 	}
+	
+	@Override
+	public Message[] 
+	getSupportedMessages()
+	{
+		return( new Message[0] );
+	}
 }

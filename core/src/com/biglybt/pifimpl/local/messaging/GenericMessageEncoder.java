@@ -68,4 +68,11 @@ GenericMessageEncoder
 						new Message[0] )});
 		}
 	}
+	
+	@Override
+	public Message[] 
+	getSupportedMessages()
+	{
+		return( new Message[0] );
+	}
 }

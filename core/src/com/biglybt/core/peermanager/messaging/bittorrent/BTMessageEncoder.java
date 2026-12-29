@@ -44,7 +44,12 @@ public class BTMessageEncoder implements MessageStreamEncoder {
   }
 
 
-
+	@Override
+	public Message[] 
+	getSupportedMessages()
+	{
+		return( new Message[0] );
+	}
 
 
 

@@ -17,15 +17,15 @@
  */
 package com.biglybt.core.peermanager.messaging.bittorrent.ltep;
 
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
+import java.util.*;
+
 
 import com.biglybt.core.logging.LogEvent;
 import com.biglybt.core.logging.LogIDs;
 import com.biglybt.core.logging.Logger;
 import com.biglybt.core.networkmanager.RawMessage;
 import com.biglybt.core.peermanager.messaging.Message;
+import com.biglybt.core.peermanager.messaging.MessageManager;
 import com.biglybt.core.peermanager.messaging.MessageStreamEncoder;
 import com.biglybt.core.peermanager.messaging.bittorrent.BTLTMessage;
 import com.biglybt.core.peermanager.messaging.bittorrent.BTMessageFactory;
@@ -40,7 +40,7 @@ public class LTMessageEncoder implements MessageStreamEncoder {
 
 	protected final static LogIDs LOGID = LogIDs.PEER;
 	private final Object log_object;
-	private HashMap extension_map;
+	private HashMap<String,Byte> extension_map;
 
 	public LTMessageEncoder(Object log_object) {
 		this.log_object = log_object;
@@ -60,7 +60,7 @@ public class LTMessageEncoder implements MessageStreamEncoder {
 
 		// Other message types have to be matched up against the appropriate ID.
 		if (extension_map != null) {
-			Byte ext_id = (Byte)this.extension_map.get(message.getID());
+			Byte ext_id = extension_map.get(message.getID());
 			if (ext_id != null) {
 				//Logger.log(new LogEvent(this.log_object, LOGID,	"Converting LT message to BT message, ext id is " + ext_id));
 				return new RawMessage[] {BTMessageFactory.createBTRawMessage(new BTLTMessage(message, ext_id.byteValue()))};
@@ -116,7 +116,7 @@ public class LTMessageEncoder implements MessageStreamEncoder {
 					throw new RuntimeException("unsupported extension id type: " + ext_value_obj.getClass().getName());
 				}
 				if (extension_map == null) {
-					this.extension_map = new HashMap();
+					this.extension_map = new HashMap<>();
 				}
 
 				if (ext_value == 0) {this.extension_map.remove(ext_name);}
@@ -152,6 +152,39 @@ public class LTMessageEncoder implements MessageStreamEncoder {
 		return( num != null && num.intValue() != 0 );
 	}
 
+	public Message[]
+	getSupportedMessages()
+	{
+		List<Message> result = new ArrayList<>();
+		
+		MessageManager mm = MessageManager.getSingleton();
+		
+		result.add( mm.lookupMessage( LTHandshake.ID_LT_HANDSHAKE_BYTES ));
+		
+		if ( extension_map != null ){
+			
+			for ( Map.Entry<String,Byte> entry: extension_map.entrySet()){
+				
+				if ( entry.getValue() != 0 ){
+					
+					String id = entry.getKey();
+					
+					Message m = mm.lookupMessage( id );
+					
+					if ( m != null ){
+						
+						result.add( m );
+						
+					}else{
+						
+						result.add( new LTUnsupported( id ));
+					}
+				}
+			}
+		}
+		return( result.toArray( new Message[ result.size()]));
+	}
+	
 	public static final int	CET_PEX	= 1;
 
 	private Map<Integer,CustomExtensionHandler>		custom_handlers;

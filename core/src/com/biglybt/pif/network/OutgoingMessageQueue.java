@@ -35,6 +35,8 @@ public interface OutgoingMessageQueue {
    */
   public void setEncoder( MessageStreamEncoder encoder );
 
+  public MessageStreamEncoder getEncoder();
+  
   /**
    * Queue the given message for sending.
    * @param message to send

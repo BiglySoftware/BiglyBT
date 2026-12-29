@@ -19,6 +19,7 @@
 
 package com.biglybt.pifimpl.local.messaging;
 
+import com.biglybt.core.util.Debug;
 import com.biglybt.pif.messaging.Message;
 import com.biglybt.pif.messaging.MessageStreamEncoder;
 import com.biglybt.pif.network.RawMessage;
@@ -52,5 +53,12 @@ public class MessageStreamEncoderAdapter implements com.biglybt.core.peermanager
     return new com.biglybt.core.networkmanager.RawMessage[]{ new RawMessageAdapter( raw_plug )};
   }
 
-
+  @Override
+  public com.biglybt.core.peermanager.messaging.Message[] getSupportedMessages(){
+	  Message[] messages = plug_encoder.getSupportedMessages();
+	  
+	  Debug.out( "Not supported" );
+	  
+	  return( new com.biglybt.core.peermanager.messaging.Message[0] ); 
+	}
 }

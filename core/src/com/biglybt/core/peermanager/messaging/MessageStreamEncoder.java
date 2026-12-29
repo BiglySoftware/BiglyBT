@@ -33,4 +33,6 @@ public interface MessageStreamEncoder {
    */
   public RawMessage[] encodeMessage( Message message );
 
+  public Message[]
+  getSupportedMessages();
 }
